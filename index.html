@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAPIENS — The Story of You</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,700&family=Space+Mono:wght@400;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bone:#ede0c8; --ember:#e85d26; --deep:#080503;
+  --glow:#f5a84e; --ash:#8a7a68; --soft:rgba(237,224,200,0.72);
+}
+html,body { width:100%; height:100%; overflow:hidden; background:var(--deep); color:var(--bone); font-family:'Crimson Pro',serif; cursor:none; }
+
+#cur { width:10px;height:10px;background:var(--ember);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference;transition:width .2s,height .2s; }
+#cur.big { width:38px;height:38px;opacity:.25; }
+
+#slides { width:100%;height:100%;position:relative; }
+
+.slide {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;padding:0 6vw;overflow:hidden;
+  transition:opacity .85s cubic-bezier(.4,0,.2,1),transform .85s cubic-bezier(.4,0,.2,1);
+  transform:translateY(55px);
+}
+.slide.active { opacity:1;pointer-events:all;transform:translateY(0); }
+.slide.exit-up { opacity:0;transform:translateY(-55px);pointer-events:none; }
+
+.sbg { position:absolute;inset:0;z-index:0; }
+.grain { position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+#dots { position:fixed;right:32px;top:50%;transform:translateY(-50%);z-index:200;display:flex;flex-direction:column;gap:11px; }
+.dot { width:6px;height:6px;border-radius:50%;background:rgba(237,224,200,.2);cursor:pointer;transition:all .3s; }
+.dot.on { background:var(--ember);transform:scale(1.7); }
+
+#pbar { position:fixed;bottom:0;left:0;height:2px;background:linear-gradient(90deg,var(--ember),var(--glow));z-index:200;transition:width .55s ease; }
+#snum { position:fixed;left:40px;bottom:32px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--ash);z-index:200; }
+#hint { position:fixed;bottom:32px;right:60px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--ash);z-index:200;display:flex;align-items:center;gap:8px;transition:opacity .4s; }
+#hint kbd { display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border:1px solid var(--ash);border-radius:3px;font-size:11px; }
+
+/* STARS */
+.stars { position:absolute;inset:0;
+  background:radial-gradient(1px 1px at 10% 20%,rgba(255,255,255,.9) 0%,transparent 100%),
+    radial-gradient(1px 1px at 80% 15%,rgba(255,255,255,.7) 0%,transparent 100%),
+    radial-gradient(1px 1px at 55% 70%,rgba(255,255,255,.5) 0%,transparent 100%),
+    radial-gradient(1px 1px at 25% 85%,rgba(255,255,255,.6) 0%,transparent 100%),
+    radial-gradient(1px 1px at 90% 55%,rgba(255,255,255,.8) 0%,transparent 100%),
+    radial-gradient(2px 2px at 70% 28%,rgba(255,200,100,.7) 0%,transparent 100%),
+    radial-gradient(1px 1px at 42% 42%,rgba(255,255,255,.4) 0%,transparent 100%),
+    radial-gradient(1px 1px at 15% 58%,rgba(255,255,255,.55) 0%,transparent 100%),
+    radial-gradient(1px 1px at 62% 10%,rgba(255,255,255,.8) 0%,transparent 100%); }
+.earth-rim { position:absolute;bottom:-280px;left:50%;transform:translateX(-50%);width:1000px;height:500px;border-radius:50%;border:1px solid rgba(237,224,200,.06);background:radial-gradient(ellipse at center top,rgba(61,43,31,.45) 0%,transparent 70%); }
+
+/* HERO */
+.hero-inner { text-align:center;position:relative;z-index:10;max-width:900px; }
+.eyebrow { font-family:'Space Mono',monospace;font-size:11px;letter-spacing:6px;text-transform:uppercase;color:var(--ember);margin-bottom:22px; }
+.htitle { font-family:'Playfair Display',serif;font-size:clamp(78px,13vw,172px);font-weight:900;line-height:.9;background:linear-gradient(175deg,var(--bone) 30%,var(--glow) 68%,var(--ember) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:22px; }
+.hsub { font-family:'Crimson Pro',serif;font-style:italic;font-size:clamp(17px,2vw,24px);color:var(--soft);line-height:1.65;max-width:580px;margin:0 auto 44px; }
+.hstats { display:flex;gap:56px;justify-content:center; }
+.hn { font-family:'Playfair Display',serif;font-size:38px;color:var(--ember);display:block; }
+.hl { font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--ash); }
+
+/* ERA */
+.era-inner { display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,5vw,90px);align-items:center;width:100%;max-width:1200px;position:relative;z-index:10; }
+.era-inner.flip .era-text { order:2; }
+.era-inner.flip .era-img  { order:1; }
+.etag { font-family:'Space Mono',monospace;font-size:10px;letter-spacing:5px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:10px; }
+.etag::before { content:'';display:block;width:22px;height:1px;background:currentColor;opacity:.6; }
+.eyear { font-family:'Playfair Display',serif;font-size:clamp(48px,6.5vw,92px);font-weight:900;line-height:1;margin-bottom:6px; }
+.ename { font-family:'Crimson Pro',serif;font-style:italic;font-size:clamp(19px,2.2vw,28px);color:var(--ash);margin-bottom:24px; }
+.ebody { font-size:clamp(15px,1.4vw,18px);line-height:1.85;color:var(--soft);margin-bottom:22px; }
+.equote { border-left:2px solid var(--ember);padding-left:16px;font-family:'Crimson Pro',serif;font-style:italic;font-size:clamp(16px,1.5vw,20px);color:var(--glow);line-height:1.6; }
+.era-img { position:relative; }
+.era-img img { width:100%;max-height:70vh;object-fit:cover;object-position:center top;display:block;filter:sepia(.18) contrast(1.06);border:1px solid rgba(237,224,200,.07); }
+.imgcap { font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--ash);text-transform:uppercase;margin-top:8px;text-align:right; }
+
+/* WALK */
+.walk-inner { width:100%;max-width:1160px;position:relative;z-index:10;text-align:center; }
+.walk-title { font-family:'Playfair Display',serif;font-size:clamp(30px,4vw,54px);color:var(--bone);margin-bottom:52px; }
+.walk-title em { font-style:italic;color:var(--ember); }
+.walk-row { display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:22px;border-bottom:1px solid rgba(237,224,200,.08);gap:16px; }
+.wfig { flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform .3s;cursor:default; }
+.wfig:hover { transform:translateY(-8px); }
+.wfig img { width:auto;object-fit:contain;object-position:bottom;filter:sepia(.4) contrast(1.08) brightness(.82);transition:filter .3s; }
+.wfig:hover img { filter:sepia(.1) contrast(1.15) brightness(1.05); }
+.wfname { font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--ash);transition:color .3s; }
+.wfig:hover .wfname { color:var(--bone); }
+.wfdate { font-family:'Crimson Pro',serif;font-size:12px;color:var(--ember); }
+
+/* MIRROR */
+.mirror-inner { max-width:980px;width:100%;text-align:center;position:relative;z-index:10; }
+.mbig { font-family:'Playfair Display',serif;font-size:clamp(34px,5.5vw,72px);font-weight:900;line-height:1.1;margin-bottom:44px; }
+.mbig em { font-style:italic;color:var(--ember); }
+.fgrid { display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(237,224,200,.05);border:1px solid rgba(237,224,200,.06); }
+.fcell { padding:26px 22px;background:rgba(8,5,3,.75);text-align:left;transition:background .3s; }
+.fcell:hover { background:rgba(232,93,38,.08); }
+.ficon { font-size:20px;margin-bottom:9px;display:block; }
+.fhead { font-family:'Playfair Display',serif;font-size:17px;color:var(--glow);margin-bottom:7px; }
+.ftxt { font-size:13px;line-height:1.7;color:rgba(237,224,200,.58); }
+
+/* FINAL */
+.final-inner { text-align:center;max-width:820px;position:relative;z-index:10; }
+.fbig { font-family:'Playfair Display',serif;font-size:clamp(58px,10vw,138px);font-weight:900;line-height:.9;background:linear-gradient(to bottom,var(--bone),var(--glow),var(--ember));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:18px; }
+.fsub { font-family:'Crimson Pro',serif;font-style:italic;font-size:clamp(17px,2vw,26px);color:var(--soft);line-height:1.7;margin-bottom:36px; }
+.fquote { font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(15px,1.7vw,21px);color:var(--ash);border-top:1px solid rgba(237,224,200,.1);padding-top:34px;line-height:1.7; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+
+@media(max-width:768px){
+  .era-inner{grid-template-columns:1fr;gap:26px;}
+  .era-inner.flip .era-text{order:1;} .era-inner.flip .era-img{order:2;}
+  .era-img img{max-height:38vh;}
+  .fgrid{grid-template-columns:1fr 1fr;}
+  .walk-row{flex-wrap:wrap;justify-content:center;}
+  .hstats{gap:28px;}
+  #dots{right:14px;}
+}
+@media(max-width:480px){
+  .fgrid{grid-template-columns:1fr;}
+  .hstats{flex-direction:column;gap:14px;}
+}
+</style>
+</head>
+<body>
+<div id="cur"></div>
+<nav id="dots"></nav>
+<div id="pbar"></div>
+<div id="snum">01 / 08</div>
+<div id="hint"><kbd>↑</kbd><kbd>↓</kbd> to navigate</div>
+
+<div id="slides">
+
+<!-- 0: HERO -->
+<div class="slide active" data-index="0">
+  <div class="sbg"><div class="stars"></div><div class="earth-rim"></div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(232,93,38,.07) 0%,transparent 60%);"></div></div>
+  <div class="grain"></div>
+  <div class="hero-inner">
+    <p class="eyebrow">4 million years · one story</p>
+    <h1 class="htitle">SAPIENS</h1>
+    <p class="hsub">The extraordinary journey from a small ape in the African savanna to the creature reading these words right now. That creature is you.</p>
+    <div class="hstats">
+      <div><span class="hn">4M</span><span class="hl">Years of evolution</span></div>
+      <div><span class="hn">20+</span><span class="hl">Human species</span></div>
+      <div><span class="hn">1</span><span class="hl">Survivor — you</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 1: AUSTRALOPITHECUS -->
+<div class="slide" data-index="1">
+  <div class="sbg" style="background:radial-gradient(ellipse at 68% 50%,rgba(100,50,15,.42) 0%,rgba(8,5,3,1) 65%);"></div>
+  <div class="grain"></div>
+  <div class="era-inner">
+    <div class="era-text">
+      <div class="etag" style="color:#cd853f;">Chapter One</div>
+      <div class="eyear" style="color:#cd853f;">4 Million<br>Years Ago</div>
+      <div class="ename">Australopithecus afarensis</div>
+      <p class="ebody">In the Great Rift Valley of East Africa, something walked upright for the first time. Not fully human, not fully ape — small brain, long arms, curved fingers that still remembered the trees. But those feet firmly on the ground changed everything.</p>
+      <div class="equote">"Lucy" — found in 1974 in Ethiopia — was 3.5 feet tall and 3.2 million years old. She is your direct ancestor.</div>
+    </div>
+    <div class="era-img">
+      <img src="australopithecus-one-our-ancestors-260nw-790742188.webp" alt="Australopithecus afarensis reconstruction" loading="lazy">
+      <div class="imgcap">Australopithecus afarensis reconstruction · Wikimedia CC BY-SA 3.0</div>
+    </div>
+  </div>
+</div>
+
+<!-- 2: HOMO HABILIS -->
+<div class="slide" data-index="2">
+  <div class="sbg" style="background:radial-gradient(ellipse at 30% 50%,rgba(18,56,28,.42) 0%,rgba(8,5,3,1) 65%);"></div>
+  <div class="grain"></div>
+  <div class="era-inner flip">
+    <div class="era-text">
+      <div class="etag" style="color:#4caf7a;">Chapter Two</div>
+      <div class="eyear" style="color:#4caf7a;">2.4 Million<br>Years Ago</div>
+      <div class="ename">Homo habilis — "Handy Man"</div>
+      <p class="ebody">A brain slightly larger. A hand that could grip and shape stone. The first crude tools appear — rocks smashed together to create sharp edges. Not beautiful, but revolutionary. For the very first time a living creature was reshaping nature rather than simply surviving within it.</p>
+      <div class="equote">That 50% increase in brain size was the difference between animal and craftsman. Between surviving and creating.</div>
+    </div>
+    <div class="era-img">
+      <img src="images.jpg" alt="Homo habilis forensic reconstruction" loading="lazy" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Australopithecus_afarensis_reconstruction.JPG/480px-Australopithecus_afarensis_reconstruction.JPG'">
+      <div class="imgcap">Homo habilis forensic reconstruction · Wikimedia Commons</div>
+    </div>
+  </div>
+</div>
+
+<!-- 3: HOMO ERECTUS -->
+<div class="slide" data-index="3">
+  <div class="sbg" style="background:radial-gradient(ellipse at 68% 50%,rgba(78,48,8,.48) 0%,rgba(8,5,3,1) 65%);"></div>
+  <div class="grain"></div>
+  <div class="era-inner">
+    <div class="era-text">
+      <div class="etag" style="color:#f5a84e;">Chapter Three</div>
+      <div class="eyear" style="color:#f5a84e;">1.8 Million<br>Years Ago</div>
+      <div class="ename">Homo erectus — "Upright Man"</div>
+      <p class="ebody">Tall. Striding. Fire in hand. The first human species to leave Africa — reaching Georgia, China, Indonesia. They cooked food, making calories more available and growing the brain further. They survived for over 1.5 million years. We've only managed 300,000 so far.</p>
+      <div class="equote">"Cooking is the most underrated invention in history. It externalized digestion, freed energy for brain growth, and turned raw nature into culture."</div>
+    </div>
+    <div class="era-img">
+      <img src="depositphotos_20063191-stock-photo-early-humans-homo-erectus.webp" alt="Homo erectus Smithsonian reconstruction" loading="lazy">
+      <div class="imgcap">Homo erectus · Smithsonian Museum of Natural History · CC BY 2.0</div>
+    </div>
+  </div>
+</div>
+
+<!-- 4: NEANDERTHAL -->
+<div class="slide" data-index="4">
+  <div class="sbg" style="background:radial-gradient(ellipse at 30% 48%,rgba(14,34,58,.46) 0%,rgba(8,5,3,1) 65%);"></div>
+  <div class="grain"></div>
+  <div class="era-inner flip">
+    <div class="era-text">
+      <div class="etag" style="color:#7ab8d8;">Chapter Four</div>
+      <div class="eyear" style="color:#b8d8e8;">400,000<br>Years Ago</div>
+      <div class="ename">Homo neanderthalensis</div>
+      <p class="ebody">Stocky and powerful, adapted to ice-age Europe. Neanderthals buried their dead with flowers. They made jewelry and cared for their injured. Their brain was slightly larger than yours. They were not the brutish cavemen of Hollywood — they were deeply human people.</p>
+      <div class="equote">"Right now, you carry 1–4% Neanderthal DNA in your body. They didn't disappear. They became part of you."</div>
+    </div>
+    <div class="era-img">
+      <img src="960px-Homo_sapiens_neanderthalensis-Mr._N.webp" alt="Neanderthal reconstruction" loading="lazy" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Neanderthal_museum.jpg/480px-Neanderthal_museum.jpg'">
+      <div class="imgcap">Neanderthal reconstruction · Wikimedia Commons CC BY-SA</div>
+    </div>
+  </div>
+</div>
+
+<!-- 5: HOMO SAPIENS -->
+<div class="slide" data-index="5">
+  <div class="sbg" style="background:radial-gradient(ellipse at 65% 50%,rgba(115,38,10,.48) 0%,rgba(8,5,3,1) 65%);"></div>
+  <div class="grain"></div>
+  <div class="era-inner">
+    <div class="era-text">
+      <div class="etag" style="color:#e85d26;">Chapter Five — You</div>
+      <div class="eyear" style="color:#e85d26;">300,000<br>Years Ago</div>
+      <div class="ename">Homo sapiens — The Storytelling Ape</div>
+      <p class="ebody">Something rewired in our brains — we could imagine things that don't exist. Gods. Money. Nations. Laws. Human rights. These are stories we collectively believe. That ability to create shared fictions is precisely why we rule the planet. No other species cooperates in the millions.</p>
+      <div class="equote">"We dominate Earth not because we're strongest — but because we're the only animal that can believe in things that exist only in our imagination."</div>
+    </div>
+    <div class="era-img">
+      <img src="scientist.webp" alt="Chauvet Cave paintings 36000 years old" loading="lazy">
+      <div class="imgcap">Chauvet Cave paintings · ~36,000 years ago · France</div>
+    </div>
+  </div>
+</div>
+
+<!-- 6: EVOLUTION WALK -->
+<div class="slide" data-index="6">
+  <div class="sbg" style="background:linear-gradient(140deg,rgba(8,5,3,1) 0%,rgba(22,13,7,.99) 100%);"></div>
+  <div class="grain"></div>
+  <div class="walk-inner">
+    <h2 class="walk-title">Watch yourself <em>emerge</em></h2>
+    <div class="walk-row">
+      <div class="wfig">
+        <img src="australopithecus-one-our-ancestors-260nw-790742188.webp" alt="Australopithecus" style="height:108px;">
+        <span class="wfname">Australopithecus</span>
+        <span class="wfdate">4M yrs ago</span>
+      </div>
+      <div class="wfig">
+        <img src="images.jpg" alt="Homo habilis" style="height:126px;" onerror="this.style.height='126px';this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Australopithecus_afarensis_reconstruction.JPG/150px-Australopithecus_afarensis_reconstruction.JPG'">
+        <span class="wfname">H. habilis</span>
+        <span class="wfdate">2.4M yrs ago</span>
+      </div>
+      <div class="wfig">
+        <img src="depositphotos_20063191-stock-photo-early-humans-homo-erectus.webp" alt="Homo erectus" style="height:148px;">
+        <span class="wfname">H. erectus</span>
+        <span class="wfdate">1.8M yrs ago</span>
+      </div>
+      <div class="wfig">
+        <img src="960px-Homo_sapiens_neanderthalensis-Mr._N.webp" alt="Neanderthal" style="height:162px;" onerror="this.style.height='162px';this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Homo.erectus.adult.female.smithsonian.timevanson.flickr.jpg/150px-Homo.erectus.adult.female.smithsonian.timevanson.flickr.jpg'">
+        <span class="wfname">Neanderthal</span>
+        <span class="wfdate">400K yrs ago</span>
+      </div>
+      <div class="wfig">
+        <img src="scientist.webp" alt="Homo sapiens Cro-Magnon" style="height:178px;filter:sepia(.08) contrast(1.1) brightness(1.06);" onerror="this.style.height='178px';this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Homo.erectus.adult.female.smithsonian.timevanson.flickr.jpg/150px-Homo.erectus.adult.female.smithsonian.timevanson.flickr.jpg'">
+        <span class="wfname" style="color:var(--ember);">Homo sapiens</span>
+        <span class="wfdate" style="color:var(--glow);">You · right now</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 7: THE MIRROR -->
+<div class="slide" data-index="7">
+  <div class="sbg" style="background:radial-gradient(ellipse at 50% 40%,rgba(96,28,8,.2) 0%,rgba(8,5,3,1) 58%);"></div>
+  <div class="grain"></div>
+  <div class="mirror-inner">
+    <p class="eyebrow" style="margin-bottom:18px;">Now look in the mirror</p>
+    <h2 class="mbig">Every part of your body<br>is <em>ancient history</em></h2>
+    <div class="fgrid">
+      <div class="fcell">
+        <span class="ficon">🦴</span>
+        <div class="fhead">Your lower back pain</div>
+        <div class="ftxt">Your spine evolved for walking on all fours, then was repurposed for upright walking 4 million years ago. Evolution never finished the redesign.</div>
+      </div>
+      <div class="fcell">
+        <span class="ficon">🧠</span>
+        <div class="fhead">Your anxiety</div>
+        <div class="ftxt">When panic hits, your amygdala fires — the same ancient structure that kept ancestors from being eaten. Your modern stress response is 300 million years old.</div>
+      </div>
+      <div class="fcell">
+        <span class="ficon">🍔</span>
+        <div class="fhead">Craving junk food</div>
+        <div class="ftxt">You crave sugar and fat because for 99% of human history those calories were rare and life-saving. In 2026, it's just a menu. But your body still thinks it's a feast.</div>
+      </div>
+      <div class="fcell">
+        <span class="ficon">🦷</span>
+        <div class="fhead">Wisdom teeth</div>
+        <div class="ftxt">You have them because ancestors needed to chew raw, tough plants. When cooking softened food and jaws shrank, they became evolutionary leftovers inside your skull.</div>
+      </div>
+      <div class="fcell">
+        <span class="ficon">❤️</span>
+        <div class="fhead">Need for belonging</div>
+        <div class="ftxt">Loneliness feels physically painful because isolation in the ancient world meant death. Your body still treats social rejection like a physical wound — because once, it was.</div>
+      </div>
+      <div class="fcell" style="background:rgba(232,93,38,.07);">
+        <span class="ficon">✨</span>
+        <div class="fhead" style="color:var(--bone);font-size:16px;line-height:1.6;font-style:italic;">"You are not a person with a history. You <em>are</em> history — 4 billion years of it, walking around asking questions about itself."</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+  const cur = document.getElementById('cur');
+  document.addEventListener('mousemove', e => {
+    cur.style.left = e.clientX + 'px';
+    cur.style.top  = e.clientY + 'px';
+  });
+
+  const slides = document.querySelectorAll('.slide');
+  const total  = slides.length;
+  let current  = 0;
+  let locked   = false;
+  const DUR    = 920;
+
+  // Dots
+  const dotsEl = document.getElementById('dots');
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' on' : '');
+    d.addEventListener('click', () => goTo(i));
+    dotsEl.appendChild(d);
+  }
+
+  function updateUI() {
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === current));
+    document.getElementById('snum').textContent =
+      String(current + 1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');
+    document.getElementById('pbar').style.width = (current / (total - 1) * 100) + '%';
+  }
+
+  function goTo(next) {
+    if (locked || next === current || next < 0 || next >= total) return;
+    locked = true;
+    const prev = current;
+    current = next;
+    slides[prev].classList.add('exit-up');
+    slides[prev].classList.remove('active');
+    const dir = next > prev ? 1 : -1;
+    slides[next].style.transform = 'translateY(' + (dir * 55) + 'px)';
+    slides[next].style.opacity   = '0';
+    slides[next].classList.add('active');
+    slides[next].offsetHeight; // reflow
+    slides[next].style.transform = '';
+    slides[next].style.opacity   = '';
+    setTimeout(() => { slides[prev].classList.remove('exit-up'); locked = false; }, DUR);
+    updateUI();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') goTo(current + 1);
+    if (e.key === 'ArrowUp'   || e.key === 'ArrowLeft')  goTo(current - 1);
+  });
+
+  let wLock = false;
+  document.addEventListener('wheel', e => {
+    if (wLock) return; wLock = true;
+    if (e.deltaY >  30) goTo(current + 1);
+    if (e.deltaY < -30) goTo(current - 1);
+    setTimeout(() => wLock = false, DUR + 200);
+  }, { passive: true });
+
+  let ty = null;
+  document.addEventListener('touchstart', e => ty = e.touches[0].clientY, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (ty === null) return;
+    const d = ty - e.changedTouches[0].clientY;
+    if (Math.abs(d) > 40) d > 0 ? goTo(current + 1) : goTo(current - 1);
+    ty = null;
+  });
+
+  setTimeout(() => document.getElementById('hint').style.opacity = '0', 4000);
+  updateUI();
+</script>
+</body>
+</html>
